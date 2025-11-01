@@ -1,0 +1,286 @@
+datasource db {
+    provider = "mongodb"
+    url      = env("DATABASE_URL")
+}
+
+generator client {
+    provider = "prisma-client-js"
+}
+
+// user module 
+
+model User {
+    id                 String @id @default(auto()) @map("_id") @db.ObjectId
+    username           String
+    email              String @unique
+    phoneNo            String
+    image              Json
+    password           String
+    certificationImage Json
+
+    createdAt          DateTime
+    updatedAt          DateTime
+    Opt                Opt[]
+    Token              Token[]
+    Refresh_token      Refresh_token[]
+    ProductReview      ProductReview[]
+    Product            Product[]
+    Subscription       Subscription[]
+    userBilling        userBilling[]
+    Notification       Notification[]
+    Transction         Transction[]
+    Auction            Auction[]
+    AuctionParticipant AuctionParticipant[]
+}
+
+model Role {
+    id     String @id() @default(auto()) @map("_id") @db.ObjectId
+    title  String
+    scopes Json
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+model Opt {
+    id     String @id() @default(auto()) @map("_id") @db.ObjectId
+    otp    Int
+    users  User   @relation(fields: [userId], references: [id])
+    userId String @db.ObjectId
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+model Token {
+    id        String   @id() @default(auto()) @map("_id") @db.ObjectId
+    scopes    Json
+    revokedAt DateTime
+    expiresAt DateTime
+    users     User     @relation(fields: [userId], references: [id])
+    userId    String   @db.ObjectId
+
+    createdAt     DateTime
+    updatedAt     DateTime
+    Refresh_token Refresh_token[]
+}
+
+model Refresh_token {
+    id          String   @id() @default(auto()) @map("_id") @db.ObjectId
+    users       User     @relation(fields: [userId], references: [id])
+    userId      String   @db.ObjectId
+    tokens      Token    @relation(fields: [accessToken], references: [id])
+    accessToken String   @db.ObjectId
+    expiresAt   DateTime
+    revokedAt   DateTime
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+// product module 
+
+model Product {
+    id                   String          @id() @default(auto()) @map("_id") @db.ObjectId
+    image                Json?
+    description          String
+    metalType            String
+    weightAndKarat       Float
+    origin               String
+    gemTypeCertification String
+    gemTypeImage         Json
+    status               ProductStatus   @default(INACTIVE)
+    price                Float
+    noOfView             Float
+    userId               String          @db.ObjectId
+    users                User            @relation(fields: [userId], references: [id])
+    categories           Category        @relation(fields: [categoryId], references: [id])
+    categoryId           String          @db.ObjectId
+    createdAt            DateTime
+    updatedAt            DateTime
+    ProductReview        ProductReview[]
+    Auction              Auction[]
+}
+
+model ProductReview {
+    id        String  @id() @default(auto()) @map("_id") @db.ObjectId
+    productId String  @db.ObjectId
+    products  Product @relation(fields: [productId], references: [id])
+    userId    String  @db.ObjectId
+    users     User    @relation(fields: [userId], references: [id])
+
+    scores    Float
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+model Category {
+    id          String @id() @default(auto()) @map("_id") @db.ObjectId
+    name        String
+    image       Json
+    description String
+
+    createdAt DateTime
+    updatedAt DateTime
+    Product   Product[]
+}
+
+//subscription module 
+
+model Subscription {
+    id                String             @id() @default(auto()) @map("_id") @db.ObjectId
+    userId            String             @db.ObjectId
+    users             User               @relation(fields: [userId], references: [id])
+    priorityPlacement Float
+    noOfProduct       Float
+    auctionLimit      Float
+    featureLimit      Float
+    status            SubscriptionStatus @default(INACTIVE)
+    price             Float
+    planType          PlanTypeStatus     @default(WEEKLY)
+
+    createdAt   DateTime
+    updatedAt   DateTime
+    userBilling userBilling[]
+    Transction  Transction[]
+}
+
+model userBilling {
+    id             String        @id @default(auto()) @map("_id") @db.ObjectId
+    userId         String        @db.ObjectId
+    users          User          @relation(fields: [userId], references: [id])
+    subscriptionId String        @db.ObjectId
+    subscriptions  Subscription  @relation(fields: [subscriptionId], references: [id])
+    invoiceNumber  Float
+    amount         Float
+    billingDate    Float
+    paidAt         Float
+    pyamnetMethod  String
+    status         BillingStatus
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+model Notification {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId
+    userId    String   @db.ObjectId
+    users     User     @relation(fields: [userId], references: [id])
+    title     String
+    content   String
+    date      DateTime
+    time      DateTime
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+model Transction {
+    id             String        @id() @default(auto()) @map("_id") @db.ObjectId
+    userId         String        @db.ObjectId
+    users          User          @relation(fields: [userId], references: [id])
+    subscriptionId String?       @db.ObjectId
+    subscriptions  Subscription? @relation(fields: [subscriptionId], references: [id])
+    invoiceNumber  String
+    amount         Float
+    paymentMethod  String
+    paymentStatus  PaymentStatus @default(PENDING)
+    metaData       Json
+    billingDate    DateTime
+    dueDate        DateTime
+    action         actionType    @default(SUBSCRIPTION)
+    tax            Float
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+//auction Module 
+
+model Auction {
+    id            String        @id @default(auto()) @map("_id") @db.ObjectId
+    productId     String        @db.ObjectId
+    products      Product       @relation(fields: [productId], references: [id])
+    userId        String        @db.ObjectId
+    users         User          @relation(fields: [userId], references: [id])
+    startTime     DateTime
+    endTime       DateTime
+    minimumPrice  Float
+    targetPrice   Float
+    noOfBid       Int
+    typeOfAuction AuctionType   @default(TIME_BASE)
+    status        AuctionStatus @default(PENDING)
+
+    createdAt          DateTime
+    updatedAt          DateTime
+    AuctionParticipant AuctionParticipant[]
+}
+
+model AuctionParticipant {
+    id           String            @id @default(auto()) @map("_id") @db.ObjectId
+    auctionId    String            @db.ObjectId
+    auctions     Auction           @relation(fields: [auctionId], references: [id])
+    userId       String            @db.ObjectId
+    users        User              @relation(fields: [userId], references: [id])
+    bidAmount    Float
+    bidTime      DateTime
+    insuranceFee Float
+    status       ParticipantStatus @default(PENDING)
+    isPayment    Boolean           @default(false)
+
+    createdAt DateTime
+    updatedAt DateTime
+}
+
+
+
+enum ProductStatus {
+    ACTIVE
+    INACTIVE
+}
+
+enum SubscriptionStatus {
+    ACTIVE
+    INACTIVE
+}
+
+enum PlanTypeStatus {
+    MONTHLY
+    WEEKLY
+    ANNUALLY
+}
+
+enum BillingStatus {
+    PAID
+    CANCEL
+    REJECT
+    FAILED
+}
+
+enum PaymentStatus {
+    SUCCESS
+    FAILED
+    PENDING
+}
+
+enum actionType {
+    SUBSCRIPTION
+    ORDER
+}
+
+enum AuctionType {
+    TIME_BASE
+    TARGET_PRICE
+}
+
+enum AuctionStatus {
+    APPROVE
+    REJECT
+    PENDING
+}
+
+enum ParticipantStatus {
+    PENDING
+    LOST
+    WIN
+    CANNCELED
+}
